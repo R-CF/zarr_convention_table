@@ -1,4 +1,4 @@
-import Ajv2020 from "ajv/dist/2020.js";
+import Ajv from "ajv";
 import fs from "fs";
 
 // Read command line arguments
@@ -15,7 +15,7 @@ const schema = JSON.parse(fs.readFileSync(schemaPath, "utf8"));
 const data = JSON.parse(fs.readFileSync(dataPath, "utf8"));
 
 // Validate
-const ajv = new Ajv2020({ allErrors: true });
+const ajv = new Ajv({ allErrors: true });
 const validate = ajv.compile(schema);
 const valid = validate(data);
 

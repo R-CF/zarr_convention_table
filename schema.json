@@ -1,12 +1,14 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Template Convention",
-  "description": "Schema for Template Zarr convention, supporting both key-prefixed and nested namespace patterns",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/pvanlaake/zarr_convention_table/main/schema.json",
+  "title": "Table Convention",
+  "description": "Schema for a Zarr v3 node participating in the table convention. ",
   "type": "object",
   "properties": {
     "zarr_format": {
       "type": "integer",
-      "description": "Zarr format version"
+      "const": 3,
+      "description": "Zarr format version, only v.3 supported."
     },
     "node_type": {
       "type": "string",
@@ -21,50 +23,39 @@
           "type": "array",
           "description": "Array of convention metadata objects",
           "contains": {
-            "$ref": "#/$defs/conventionMetadata"
+            "$ref": "#/definitions/conventionMetadata"
           }
         }
-      },
-      "required": ["zarr_conventions"],
-      "oneOf": [
-        {
-          "$ref": "#/$defs/keyPrefixedAttributes"
-        },
-        {
-          "$ref": "#/$defs/nestedAttributes"
-        }
-      ]
+      }
     }
   },
-  "required": ["zarr_format", "node_type", "attributes"],
-  "additionalProperties": true,
-  "$defs": {
+  "definitions": {
     "conventionMetadata": {
       "type": "object",
       "description": "Template convention metadata object for use in zarr_conventions array",
       "properties": {
         "schema_url": {
           "type": "string",
-          "const": "https://raw.githubusercontent.com/zarr-conventions/template/refs/tags/v1/schema.json",
-          "description": "URL to the JSON Schema definition for this convention"
+          "const": "https://raw.githubusercontent.com/pvanlaake/zarr_convention_table/main/schema.json",
+          "description": "URL to the JSON Schema for this convention"
         },
         "spec_url": {
           "type": "string",
-          "const": "https://github.com/zarr-conventions/template/blob/v1/README.md",
+          "const": "https://github.com/pvanlaake/zarr_convention_table/main/README.md",
           "description": "URL to the full specification document"
         },
         "uuid": {
           "type": "string",
-          "const": "00000000-0000-0000-0000-000000000000",
+          "const": "d517ea5f-92bb-4df1-8bbf-db736286a307",
           "description": "UUID that permanently identifies this convention"
         },
         "name": {
           "type": "string",
-          "description": "Human-readable name of the convention. Should be 'template:' for key-prefixed pattern or 'template' for nested pattern"
+          "const": "table"
         },
         "description": {
           "type": "string",
-          "const": "Template convention for demonstrating Zarr convention metadata structure",
+          "const": "Convention for storing tabular data in a Zarr group with columns as arrays.",
           "description": "Brief description of the convention's purpose and usage"
         }
       },
@@ -81,82 +72,150 @@
       ],
       "additionalProperties": false
     },
-    "conventionProperties": {
+    "column_object": {
       "type": "object",
-      "description": "Template convention properties",
+      "description": "Maps a logical column name to the array or group storing it.",
       "properties": {
-        "new_field": {
-          "type": "string",
-          "description": "REQUIRED. Describe the required field..."
-        },
-        "xyz": {
-          "$ref": "#/$defs/xyzObject"
-        },
-        "another_one": {
-          "type": "array",
-          "description": "Array of numeric values",
-          "items": {
-            "type": "number"
-          }
-        }
+        "name": { "type": "string", "minLength": 1 },
+        "array": { "type": "string", "minLength": 1 }
       },
-      "required": ["new_field"],
-      "additionalProperties": false
-    },
-    "xyzObject": {
-      "type": "object",
-      "description": "XYZ Object containing x, y, z coordinates",
-      "properties": {
-        "x": {
-          "type": "number",
-          "description": "REQUIRED. X coordinate value"
-        },
-        "y": {
-          "type": "number",
-          "description": "REQUIRED. Y coordinate value"
-        },
-        "z": {
-          "type": "number",
-          "description": "REQUIRED. Z coordinate value"
-        }
-      },
-      "required": ["x", "y", "z"],
-      "additionalProperties": false
-    },
-    "keyPrefixedAttributes": {
-      "type": "object",
-      "description": "Template convention using key-prefixed pattern (e.g., template:new_field)",
-      "properties": {
-        "zarr_conventions": true,
-        "template:new_field": {
-          "type": "string",
-          "description": "REQUIRED. Describe the required field..."
-        },
-        "template:xyz": {
-          "$ref": "#/$defs/xyzObject"
-        },
-        "template:another_one": {
-          "type": "array",
-          "description": "Array of numeric values",
-          "items": {
-            "type": "number"
-          }
-        }
-      },
-      "required": ["template:new_field"],
+      "required": ["name", "array"],
       "additionalProperties": true
     },
-    "nestedAttributes": {
+    "table_root_attributes": {
       "type": "object",
-      "description": "Template convention using nested pattern (single 'template' key)",
+      "description": "Attributes of the table group itself.",
       "properties": {
-        "zarr_conventions": true,
-        "template": {
-          "$ref": "#/$defs/conventionProperties"
+        "table:columns": {
+          "type": "array",
+          "description": "Ordered list of columns and the node storing each.",
+          "items": { "$ref": "#/definitions/column_object" },
+          "minItems": 1
+        },
+        "table:index": {
+          "type": "string",
+          "description": "Name of the column (from table:columns) used as the row index/key.",
+          "minLength": 1
+        },
+        "table:primary_geometry": {
+          "type": "string",
+          "description": "Name of the column (from table:columns) that is the primary geometry column.",
+          "minLength": 1
         }
       },
-      "required": ["template"],
+      "required": ["table:columns"],
       "additionalProperties": true
+    },
+    "column_common_attributes": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "description": "Logical data type of the column (Zarr dtype string recommended).",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string",
+          "description": "Human-readable description of the column. CommonMark syntax MAY be used."
+        },
+        "ordered": {
+          "type": "boolean",
+          "description": "Whether categories are ordered."
+        },
+        "axes": {
+          "type": "array",
+          "description": "Coordinate axis order for a geometry column.",
+          "items": { "type": "string", "enum": ["x", "y", "z", "m"] },
+          "minItems": 2,
+          "maxItems": 4,
+          "uniqueItems": true
+        }
+      }
+    },
+    "array_column_attributes": {
+      "description": "Attributes of a column stored as a plain Zarr array: encoding-type absent/\"array\", or \"point\". Tier 1 nullable/categorical (missing_value, categories) only apply here.",
+      "allOf": [
+        { "$ref": "#/definitions/column_common_attributes" },
+        {
+          "type": "object",
+          "properties": {
+            "encoding-type": {
+              "type": "string",
+              "description": "\"array\" (default) or \"point\". Any other value not defined by this convention SHOULD be treated as opaque by implementations rather than rejected.",
+              "not": { "enum": ["categorical", "nullable", "linestring", "polygon"] }
+            },
+            "missing_value": {
+              "description": "Sentinel value denoting a missing entry (Tier 1 nullable). Type matches the column's own data type."
+            },
+            "categories": {
+              "type": "array",
+              "description": "Inline list of distinct category values (Tier 1 categorical).",
+              "minItems": 1,
+              "uniqueItems": true
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": { "encoding-type": { "const": "point" } },
+                "required": ["encoding-type"]
+              },
+              "then": { "required": ["axes"] }
+            }
+          ]
+        }
+      ]
+    },
+    "group_column_attributes": {
+      "description": "Attributes of a compound column stored as a Zarr group: categorical, nullable, linestring, or polygon. Tier 1 attributes (missing_value, categories) do not apply here -- categories, codes, values, mask, coords, ring_offsets, and geom_offsets are child nodes, not attributes.",
+      "allOf": [
+        { "$ref": "#/definitions/column_common_attributes" },
+        {
+          "type": "object",
+          "properties": {
+            "encoding-type": {
+              "type": "string",
+              "enum": ["categorical", "nullable", "linestring", "polygon"]
+            }
+          },
+          "required": ["encoding-type"],
+          "allOf": [
+            {
+              "if": {
+                "properties": { "encoding-type": { "const": "categorical" } },
+                "required": ["encoding-type"]
+              },
+              "then": { "required": ["ordered"] }
+            },
+            {
+              "if": {
+                "properties": { "encoding-type": { "enum": ["linestring", "polygon"] } },
+                "required": ["encoding-type"]
+              },
+              "then": { "required": ["axes"] }
+            }
+          ]
+        }
+      ]
     }
-  }
+  },
+  "if": { "properties": { "node_type": { "const": "group" } }, "required": ["node_type"] },
+  "then": {
+    "if": {
+      "properties": { "attributes": { "$ref": "#/definitions/table_root_attributes" } }
+    },
+    "then": {
+      "properties": { "attributes": { "$ref": "#/definitions/table_root_attributes" } }
+    },
+    "else": {
+      "properties": { "attributes": { "$ref": "#/definitions/group_column_attributes" } }
+    }
+  },
+  "else": {
+    "if": { "properties": { "node_type": { "const": "array" } }, "required": ["node_type"] },
+    "then": {
+      "properties": { "attributes": { "$ref": "#/definitions/array_column_attributes" } }
+    }
+  },
+  "additionalProperties": true
 }
