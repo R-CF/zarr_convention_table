@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://raw.githubusercontent.com/pvanlaake/zarr_convention_table/main/schema.json",
+  "$id": "https://raw.githubusercontent.com/R-CF/zarr_convention_table/main/schema.json",
   "title": "Table Convention",
   "description": "Schema for a Zarr v3 node participating in the table convention. ",
   "type": "object",
@@ -36,12 +36,12 @@
       "properties": {
         "schema_url": {
           "type": "string",
-          "const": "https://raw.githubusercontent.com/pvanlaake/zarr_convention_table/main/schema.json",
+          "const": "https://raw.githubusercontent.com/R-CF/zarr_convention_table/main/schema.json",
           "description": "URL to the JSON Schema for this convention"
         },
         "spec_url": {
           "type": "string",
-          "const": "https://github.com/pvanlaake/zarr_convention_table/blob/main/README.md",
+          "const": "https://github.com/R-CF/zarr_convention_table/blob/main/README.md",
           "description": "URL to the full specification document"
         },
         "uuid": {

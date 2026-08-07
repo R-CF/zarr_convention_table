@@ -3,8 +3,8 @@
 - **UUID**: d517ea5f-92bb-4df1-8bbf-db736286a307
 - **Name**: "table"
 - **Namespace**: "table:"
-- **Schema URL**: "<https://raw.githubusercontent.com/pvanlaake/zarr_convention_table/main/schema.json>"
-- **Spec URL**: "<https://github.com/pvanlaake/zarr_convention_table/blob/main/README.md>"
+- **Schema URL**: "<https://raw.githubusercontent.com/R-CFe/zarr_convention_table/main/schema.json>"
+- **Spec URL**: "<https://github.com/R-CF/zarr_convention_table/blob/main/README.md>"
 - **Scope**: Group, Array
 - **Extension Maturity Classification**: Proposal
 - **Owner**: @pvanlaake
@@ -117,8 +117,8 @@ The convention must be registered in `zarr_conventions` on the table group:
 {
   "zarr_conventions": [
     {
-      "schema_url": "https://raw.githubusercontent.com/pvanlaake/zarr_convention_table/main/schema.json",
-      "spec_url": "https://github.com/pvanlaake/zarr_convention_table/blob/main/README.md",
+      "schema_url": "https://raw.githubusercontent.com/R-CF/zarr_convention_table/main/schema.json",
+      "spec_url": "https://github.com/R-CF/zarr_convention_table/blob/main/README.md",
       "uuid": "d517ea5f-92bb-4df1-8bbf-db736286a307",
       "name": "table",
       "description": "Tabular data as a group of row-aligned column arrays"
