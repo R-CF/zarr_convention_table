@@ -84,8 +84,9 @@ as a table. It supports point, linestring, and polygon geometry columns natively
 
 - A table's row axis is an ordinary Zarr dimension and may be named via
   `dimension_names` for use with other conventions that expect named dimensions.
-- This convention says nothing about non-tabular data stored alongside a table
-  group; other conventions may be composed as needed.
+- This convention does not disallow non-tabular data stored alongside a table
+  group; other conventions may be composed as needed. Added arrays or sub-groups
+  to a table group is discouraged, however.
 
 ## Motivation
 
@@ -189,9 +190,9 @@ Unprefixed — see [Namespacing](#namespacing).
 
 | Property          | Type           | Description                                                    | Required    | Reference                       |
 | ----------------- | -------------- | -------------------------------------------------------------- | ----------- | ------------------------------- |
-| **type**          | `string`       | Logical data type of the column (Zarr v.3 data type string)    | No          | [type](#type)                   |
+| **type**          | `string`       | Data type of the table column (Zarr v.3 data type string)      | No          | [type](#type)                   |
 | **description**   | `string`       | Human-readable description of the column                       | No          | [description](#description)     |
-| **encoding-type** | `string`       | How the column is physically encoded (default `"array"`)       | No          | [encoding-type](#encoding-type) |
+| **encoding-type** | `string`       | How the column is physically encoded (default `"array"`)       | Conditional | [encoding-type](#encoding-type) |
 | **missing_value** | any            | Sentinel value denoting a missing entry (lightweight nullable) | No          | [encoding-type](#encoding-type) |
 | **categories**    | array          | Inline list of category values (lightweight categorical)       | No          | [encoding-type](#encoding-type) |
 | **ordered**       | `boolean`      | Whether categories are ordered                                 | Conditional | [encoding-type](#encoding-type) |
@@ -211,7 +212,7 @@ Column-level properties (`type`, `description`, `encoding-type`, and the rest)
 are deliberately left unprefixed: a node is only interpreted as a column of 
 *this* table by being named in the `table:columns` list, so its role is already
 established before any of its attributes are read — there is no ambiguity to
-resolve the way there would be for a bare attributes-level marker. This
+resolve in the way there would be for a bare attributes-level marker. This
 does mean a column node's unprefixed attributes could still collide with an
 unrelated convention's unprefixed attributes on that same node; if that is a
 concern for a given deployment, prefer storing columns as arrays or sub-groups
@@ -272,7 +273,7 @@ than one geometry column.
 
 ### type
 
-Logical data type of the column.
+Data type of the table column.
 
 - **Type**: `string`
 - **Required**: No
@@ -284,10 +285,10 @@ geometry encoding). This mirrors the recommendation in the
 [STAC `table` extension](https://github.com/stac-extensions/table) to reuse the
 host format's own type system rather than defining a separate one.
 
-`type` describes the column's *logical* data type. It is independent of
-`encoding-type`, which describes how that data is *physically* stored (see below);
-a categorical column might have `type: "string"` while its `encoding-type` is
-`"categorical"`.
+`type` describes the table column's *logical* data type. It is independent of
+`encoding-type`, which describes how that data is *physically* stored in a Zarr
+array (see below); a categorical column might have `type: "string"` while its 
+`encoding-type` is `"categorical"`.
 
 ### description
 
@@ -304,7 +305,7 @@ STAC `table` extension's column object.
 How the column is physically encoded.
 
 - **Type**: `string`
-- **Required**: No
+- **Required**: Conditional
 - **Default**: `"array"`
 
 This is an open, extensible vocabulary: implementations
@@ -363,7 +364,7 @@ specific condition noted for that encoding actually holds.
   - `codes`: an integer array where each value is the zero-based index into
     `categories`, or `-1` to denote a missing value. Row-aligned (length N).
 
-  Group attribute ordered (boolean, **required** for this encoding): whether the
+  Group attribute `ordered` (boolean, **required** for this encoding): whether the
   categories have a meaningful order. **Caution:** the categories/codes pairing
   is not enforced by Zarr — nothing prevents categories from being independently 
   rewritten, compacted, or reordered by store maintenance that has no awareness

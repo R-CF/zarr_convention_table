@@ -13,3 +13,4 @@ package-lock.json
 .Rproj.user
 zarr_convention_table.Rproj
 README.html
+.Rhistory
