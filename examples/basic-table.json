@@ -1,0 +1,19 @@
+{
+  "zarr_format": 3,
+  "node_type": "group",
+  "attributes": {
+    "zarr_conventions": [
+      {
+        "schema_url": "https://raw.githubusercontent.com/pvanlaake/zarr_convention_table/main/schema.json",
+        "uuid": "d517ea5f-92bb-4df1-8bbf-db736286a307",
+        "name": "table"
+      }
+    ],
+    "table:columns": [
+      { "name": "station_id", "node": "station_id" },
+      { "name": "elevation_m", "node": "elevation_m" },
+      { "name": "observed_at", "node": "observed_at" }
+    ],
+    "non_convention_user_attribute_on_table": "Observations collected for study JFG-01-ESM"
+  }
+}

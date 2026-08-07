@@ -41,7 +41,7 @@
         },
         "spec_url": {
           "type": "string",
-          "const": "https://github.com/pvanlaake/zarr_convention_table/main/README.md",
+          "const": "https://github.com/pvanlaake/zarr_convention_table/blob/main/README.md",
           "description": "URL to the full specification document"
         },
         "uuid": {
@@ -77,9 +77,9 @@
       "description": "Maps a logical column name to the array or group storing it.",
       "properties": {
         "name": { "type": "string", "minLength": 1 },
-        "array": { "type": "string", "minLength": 1 }
+        "node": { "type": "string", "minLength": 1 }
       },
-      "required": ["name", "array"],
+      "required": ["name", "node"],
       "additionalProperties": true
     },
     "table_root_attributes": {
@@ -101,7 +101,12 @@
           "type": "string",
           "description": "Name of the column (from table:columns) that is the primary geometry column.",
           "minLength": 1
-        }
+        },
+        "encoding-type": false,
+        "missing_value": false,
+        "categories": false,
+        "ordered": false,
+        "axes": false
       },
       "required": ["table:columns"],
       "additionalProperties": true
@@ -111,7 +116,7 @@
       "properties": {
         "type": {
           "type": "string",
-          "description": "Logical data type of the column (Zarr dtype string recommended).",
+          "description": "Logical data type of the column (Zarr v.3 data type string).",
           "minLength": 1
         },
         "description": {
@@ -152,7 +157,10 @@
               "description": "Inline list of distinct category values (Tier 1 categorical).",
               "minItems": 1,
               "uniqueItems": true
-            }
+            },
+            "table:columns": false,
+            "table:index": false,
+            "table:primary_geometry": false
           },
           "allOf": [
             {
@@ -176,7 +184,12 @@
             "encoding-type": {
               "type": "string",
               "enum": ["categorical", "nullable", "linestring", "polygon"]
-            }
+            },
+            "missing_value": false,
+            "categories": false,
+            "table:columns": false,
+            "table:index": false,
+            "table:primary_geometry": false
           },
           "required": ["encoding-type"],
           "allOf": [

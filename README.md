@@ -3,8 +3,8 @@
 - **UUID**: d517ea5f-92bb-4df1-8bbf-db736286a307
 - **Name**: "table"
 - **Namespace**: "table:"
-- **Schema URL**: "<https://raw.githubusercontent.com/pvanlaake/table/refs/tags/v1/schema.json>"
-- **Spec URL**: "<https://github.com/pvanlaake/table/blob/v1/README.md>"
+- **Schema URL**: "<https://raw.githubusercontent.com/pvanlaake/zarr_convention_table/main/schema.json>"
+- **Spec URL**: "<https://github.com/pvanlaake/zarr_convention_table/blob/main/README.md>"
 - **Scope**: Group, Array
 - **Extension Maturity Classification**: Proposal
 - **Owner**: @pvanlaake
@@ -97,7 +97,7 @@ as a table. It supports point, linestring, and polygon geometry columns natively
   and can choose per-column codecs suited to that column's data (e.g. a
   floating-point column compressed differently from a string column).
 - **Minimal structural metadata**: the convention only records what cannot be
-  recovered from the arrays themselves (column-to-array mapping, optional row
+  recovered from the arrays themselves (column-to-node mapping, optional row
   index, per-column encoding). Anything derivable from array metadata (row count,
   chunk layout) is deliberately left out to avoid data that can silently go stale.
 - **Open column vocabulary, plain arrays by default**: per-column encoding types
@@ -105,8 +105,8 @@ as a table. It supports point, linestring, and polygon geometry columns natively
   breaking change to the convention — but the vocabulary favors a plain array
   wherever the data's own shape allows it, including for a fixed number of values
   per row, reserving sub-group structure for cases where it is actually
-  load-bearing (see [encoding-type](#encoding-type)), rather than defaulting to
-  nested structure for convenience.
+  beneficial or required (see [encoding-type](#encoding-type)), rather than 
+  defaulting to a nested structure for convenience.
 
 ## Convention Registration
 
@@ -117,7 +117,7 @@ The convention must be registered in `zarr_conventions` on the table group:
   "zarr_conventions": [
     {
       "schema_url": "https://raw.githubusercontent.com/pvanlaake/zarr_convention_table/main/schema.json",
-      "spec_url": "https://github.com/pvanlaake/zarr_convention_table/main/README.md",
+      "spec_url": "https://github.com/pvanlaake/zarr_convention_table/blob/main/README.md",
       "uuid": "d517ea5f-92bb-4df1-8bbf-db736286a307",
       "name": "table",
       "description": "Tabular data as a group of row-aligned column arrays"
@@ -162,6 +162,16 @@ and its child nodes must be laid out for the metadata above to be interpretable.
    ambiguity — see the rationale under each encoding below. A fixed number of
    values per row is, on its own, not such a case (see
    [encoding-type](#encoding-type)).
+   
+### CAUTION
+
+**Zarr provides no mechanism to ensure that the fidelity of the table is maintained:
+all groups and arrays are typically modifiable by any tool that can manipulate
+Zarr stores and nodes. It is up to the application or data producer to provide the 
+necessary security, such as read-only access for unprivileged users to the Zarr
+store or the nodes that make up a table via file system permissions. Writing to
+the table, the Zarr groups and arrays, should respect the provisions of this
+convention.**
 
 ## Properties
 
@@ -177,15 +187,15 @@ and its child nodes must be laid out for the metadata above to be interpretable.
 
 Unprefixed — see [Namespacing](#namespacing).
 
-| Property          | Type           | Description                                                     | Required    | Reference                       |
-| ----------------- | -------------- | --------------------------------------------------------------- | ----------- | ------------------------------- |
-| **type**          | `string`       | Logical data type of the column (Zarr dtype string recommended) | No          | [type](#type)                   |
-| **description**   | `string`       | Human-readable description of the column                        | No          | [description](#description)     |
-| **encoding-type** | `string`       | How the column is physically encoded (default `"array"`)        | No          | [encoding-type](#encoding-type) |
-| **missing_value** | any            | Sentinel value denoting a missing entry (lightweight nullable)  | No          | [encoding-type](#encoding-type) |
-| **categories**    | array          | Inline list of category values (lightweight categorical)        | No          | [encoding-type](#encoding-type) |
-| **ordered**       | `boolean`      | Whether categories are ordered                                  | Conditional | [encoding-type](#encoding-type) |
-| **axes**          | `string[2..4]` | Coordinate axis order for a geometry column, e.g. `["x", "y"]`  | Conditional | [encoding-type](#encoding-type) |
+| Property          | Type           | Description                                                    | Required    | Reference                       |
+| ----------------- | -------------- | -------------------------------------------------------------- | ----------- | ------------------------------- |
+| **type**          | `string`       | Logical data type of the column (Zarr v.3 data type string)    | No          | [type](#type)                   |
+| **description**   | `string`       | Human-readable description of the column                       | No          | [description](#description)     |
+| **encoding-type** | `string`       | How the column is physically encoded (default `"array"`)       | No          | [encoding-type](#encoding-type) |
+| **missing_value** | any            | Sentinel value denoting a missing entry (lightweight nullable) | No          | [encoding-type](#encoding-type) |
+| **categories**    | array          | Inline list of category values (lightweight categorical)       | No          | [encoding-type](#encoding-type) |
+| **ordered**       | `boolean`      | Whether categories are ordered                                 | Conditional | [encoding-type](#encoding-type) |
+| **axes**          | `string[2..4]` | Coordinate axis order for a geometry column, e.g. `["x", "y"]` | Conditional | [encoding-type](#encoding-type) |
 
 ### Additional Properties
 
@@ -199,9 +209,9 @@ are namespaced because they sit directly in a group's `attributes` object
 alongside whatever other conventions or ad-hoc metadata that group may carry.
 Column-level properties (`type`, `description`, `encoding-type`, and the rest) 
 are deliberately left unprefixed: a node is only interpreted as a column of 
-*this* table by being named in that table's own `table:columns` list, so its role
-is already established before any of its own attributes are read — there is no 
-ambiguity to resolve the way there would be for a bare group-level marker. This
+*this* table by being named in the `table:columns` list, so its role is already
+established before any of its attributes are read — there is no ambiguity to
+resolve the way there would be for a bare attributes-level marker. This
 does mean a column node's unprefixed attributes could still collide with an
 unrelated convention's unprefixed attributes on that same node; if that is a
 concern for a given deployment, prefer storing columns as arrays or sub-groups
@@ -353,8 +363,22 @@ specific condition noted for that encoding actually holds.
   - `codes`: an integer array where each value is the zero-based index into
     `categories`, or `-1` to denote a missing value. Row-aligned (length N).
 
-  Group attribute `ordered` (`boolean`, **required** for this encoding): whether
-  the categories have a meaningful order.
+  Group attribute ordered (boolean, **required** for this encoding): whether the
+  categories have a meaningful order. **Caution:** the categories/codes pairing
+  is not enforced by Zarr — nothing prevents categories from being independently 
+  rewritten, compacted, or reordered by store maintenance that has no awareness
+  codes depends on it positionally, since the two are ordinary, separately-addressable
+  Zarr arrays. Treat the pair as a single atomic unit, written and rewritten together
+  by the same process every time. Where the category list may be maintained 
+  independently of the table itself (e.g. a shared species or taxonomy list updated
+  on its own schedule), prefer a value-based lookup instead: store a stable key
+  in the table's column and resolve it against a separate table (composed alongside
+  this one, joined by that key) rather than against positional index. The failure
+  modes differ in a way that matters: a broken positional reference resolves to
+  some value silently, with nothing to catch in a null check; a broken value-based
+  reference fails to find its key, which is detectable. Neither is enforced by the
+  storage layer — Zarr has no constraint-checking engine underneath it — but the
+  value-based form fails safely and the positional form does not.
 
 - **`"linestring"`**. Required unconditionally for this geometry type: the number
   of vertices varies per row, so there is no fixed-multiplicity array shape that
@@ -413,9 +437,9 @@ weather_stations/            (group; table: convention)
 ```json
 {
   "table:columns": [
-    { "name": "station_id", "array": "station_id" },
-    { "name": "elevation_m", "array": "elevation_m" },
-    { "name": "observed_at", "array": "observed_at" }
+    { "name": "station_id", "node": "station_id" },
+    { "name": "elevation_m", "node": "elevation_m" },
+    { "name": "observed_at", "node": "observed_at" }
   ]
 }
 ```
@@ -438,9 +462,9 @@ survey_plots/                (group; table: convention)
 ```json
 {
   "table:columns": [
-    { "name": "plot_id", "array": "plot_id" },
-    { "name": "land_cover", "array": "land_cover" },
-    { "name": "canopy_pct", "array": "canopy_pct" }
+    { "name": "plot_id", "node": "plot_id" },
+    { "name": "land_cover", "node": "land_cover" },
+    { "name": "canopy_pct", "node": "canopy_pct" }
   ],
   "table:index": "plot_id"
 }
@@ -469,20 +493,20 @@ survey_plots/                (group; table: convention)
 
 ### Table with heavyweight nullable/categorical columns
 
-Used here because `species` has thousands of possible values (too large for an
-inline list) and `depth_m` uses its full representable float range with no safe
-sentinel.
+Used here because species has thousands of possible values (too large for an inline list) and depth_m uses its full representable float range with no safe sentinel.
 
 ```
 forest_inventory/             (group; table: convention)
-├── plot_id                     (array, string)
+├── plot_id                     (array, string, shape (N,))
 ├── species                     (group; categorical)
-│   ├── categories                (array, string)      -- ~4000 entries
-│   └── codes                     (array, int16)
+│   ├── categories                (array, string, shape (~4000,))  -- lookup table, NOT row-aligned
+│   └── codes                     (array, int16, shape (N,))       -- row-aligned; the millions of plot rows live here
 └── depth_m                     (group; nullable)
-    ├── values                     (array, float32)
-    └── mask                       (array, bool)
+    ├── values                     (array, float32, shape (N,))
+    └── mask                       (array, bool, shape (N,))
 ```
+
+N is in the millions here; categories stays small regardless of table size, since its length is the number of distinct species, not the row count.
 
 `species` group attributes:
 
@@ -510,8 +534,8 @@ station_hourly/               (group; table: convention)
 ```json
 {
   "table:columns": [
-    { "name": "station_id", "array": "station_id" },
-    { "name": "temperature_c", "array": "temperature_c" }
+    { "name": "station_id", "node": "station_id" },
+    { "name": "temperature_c", "node": "temperature_c" }
   ],
   "table:index": "station_id"
 }
@@ -540,9 +564,9 @@ trajectories/                 (group; table: convention)
 ```json
 {
   "table:columns": [
-    { "name": "trajectory_id", "array": "trajectory_id" },
-    { "name": "platform", "array": "platform" },
-    { "name": "track", "array": "track" }
+    { "name": "trajectory_id", "node": "trajectory_id" },
+    { "name": "platform", "node": "platform" },
+    { "name": "track", "node": "track" }
   ],
   "table:index": "trajectory_id",
   "table:primary_geometry": "track"
@@ -635,7 +659,7 @@ See [Prior Art](#prior-art). Where this convention overlaps with STAC, it reuses
 STAC's field names and semantics: `table:columns` mirrors STAC's
 list of column objects shape; `type`/`description` mirror STAC's `type`/
 `description` column object fields; `table:primary_geometry` is adopted directly.
-This convention adds `array` to the column object (STAC has no equivalent, since
+This convention adds `node` to the column object (STAC has no equivalent, since
 STAC does not describe a Zarr group of per-column nodes) and adds `table:index`
 (STAC has no row-index concept). `table:row_count` from the STAC extension is not
 part of this convention (see above).

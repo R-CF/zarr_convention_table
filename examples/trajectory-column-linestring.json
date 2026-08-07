@@ -1,0 +1,17 @@
+{
+  "zarr_format": 3,
+  "node_type": "group",
+  "attributes": {
+    "zarr_conventions": [
+      {
+        "schema_url": "https://raw.githubusercontent.com/pvanlaake/zarr_convention_table/main/schema.json",
+        "uuid": "d517ea5f-92bb-4df1-8bbf-db736286a307",
+        "name": "table"
+      }
+    ],
+    "type": "float64",
+    "description": "Trajectory vertices, in temporal order",
+    "encoding-type": "linestring",
+    "axes": ["x", "y"]
+  }
+}
