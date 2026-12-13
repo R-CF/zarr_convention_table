@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://raw.githubusercontent.com/R-CF/zarr_convention_table/main/schema.json",
   "title": "Table Convention",
-  "description": "Schema for a Zarr v3 node participating in the table convention. ",
+  "description": "Schema for a Zarr v3 node participating in the table convention",
   "type": "object",
   "properties": {
     "zarr_format": {
@@ -55,7 +55,7 @@
         },
         "description": {
           "type": "string",
-          "const": "Convention for storing tabular data in a Zarr group with columns as arrays.",
+          "const": "Tabular data as a group of row-aligned column arrays",
           "description": "Brief description of the convention's purpose and usage"
         }
       },

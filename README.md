@@ -179,25 +179,25 @@ convention.**
 
 ### Group-level properties
 
-| Property                   | Type            | Description                                                          | Required | Reference                                  |
+| Property | Type | Description | Required | Reference |
 | -------------------------- | --------------- | -------------------------------------------------------------------- | -------- | ------------------------------------------ |
-| **table:columns**          | [Column Object] | Ordered list of columns and the node storing each                    | Yes      | [table:columns](#tablecolumns)             |
-| **table:index**            | `string`        | Name of the column (from `table:columns`) used as the row index/key  | No       | [table:index](#tableindex)                 |
+| **table:columns** | [Column Object] | Ordered list of columns and the node storing each | Yes | [table:columns](#tablecolumns) |
+| **table:index** | `string` | Name of the column (from `table:columns`) used as the row index/key | No | [table:index](#tableindex)                 |
 | **table:primary_geometry** | `string` | Name of the column (from `table:columns`) that is the primary geometry column | No | [table:primary_geometry](#tableprimary_geometry) |
 
 ### Column properties
 
 Unprefixed — see [Namespacing](#namespacing).
 
-| Property          | Type           | Description                                                    | Required    | Reference                       |
+| Property | Type | Description | Required | Reference |
 | ----------------- | -------------- | -------------------------------------------------------------- | ----------- | ------------------------------- |
-| **type**          | `string`       | Data type of the table column (Zarr v.3 data type string)      | No          | [type](#type)                   |
-| **description**   | `string`       | Human-readable description of the column                       | No          | [description](#description)     |
-| **encoding-type** | `string`       | How the column is physically encoded (default `"array"`)       | Conditional | [encoding-type](#encoding-type) |
-| **missing_value** | any            | Sentinel value denoting a missing entry (lightweight nullable) | No          | [encoding-type](#encoding-type) |
-| **categories**    | array          | Inline list of category values (lightweight categorical)       | No          | [encoding-type](#encoding-type) |
-| **ordered**       | `boolean`      | Whether categories are ordered                                 | Conditional | [encoding-type](#encoding-type) |
-| **axes**          | `string[2..4]` | Coordinate axis order for a geometry column, e.g. `["x", "y"]` | Conditional | [encoding-type](#encoding-type) |
+| **type** | `string` | Data type of the table column (Zarr v.3 data type string) | No | [type](#type) |
+| **description** | `string` | Human-readable description of the column | No | [description](#description) |
+| **encoding-type** | `string` | How the column is physically encoded (default `"array"`) | Conditional | [encoding-type](#encoding-type) |
+| **missing_value** | any | Sentinel value denoting a missing entry (lightweight nullable) | No | [encoding-type](#encoding-type) |
+| **categories** | array | Inline list of category values (lightweight categorical) | No | [encoding-type](#encoding-type) |
+| **ordered** | `boolean` | Whether categories are ordered | Conditional | [encoding-type](#encoding-type) |
+| **axes** | `string[2..4]` | Coordinate axis order for a geometry column, e.g. `["x", "y"]` | Conditional | [encoding-type](#encoding-type) |
 
 ### Additional Properties
 
@@ -228,10 +228,10 @@ Ordered list of Column Objects describing each column in the table.
 
 #### Column Object
 
-| Field Name | Type     | Description                                                                             | Required |
+| Field Name | Type | Description | Required |
 | ---------- | -------- | --------------------------------------------------------------------------------------- | -------- |
-| `name`     | `string` | The column name, as used by consumers of the table.                                     | Yes      |
-| `node`     | `string` | The name of the child array or group (relative to the table group) storing this column. | Yes      |
+| `name` | `string` | The column name, as used by consumers of the table. | Yes |
+| `node` | `string` | The name of the child array or group (relative to the table group) storing this column. | Yes |
 
 `name` and `node` are deliberately separate: the column name is the logical,
 user-facing identifier and may contain characters that are inconvenient as a Zarr
