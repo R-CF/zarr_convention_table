@@ -3,7 +3,7 @@
 - **UUID**: d517ea5f-92bb-4df1-8bbf-db736286a307
 - **Name**: "table"
 - **Namespace**: "table:"
-- **Schema URL**: "<https://raw.githubusercontent.com/R-CFe/zarr_convention_table/main/schema.json>"
+- **Schema URL**: "<https://raw.githubusercontent.com/R-CF/zarr_convention_table/main/schema.json>"
 - **Spec URL**: "<https://github.com/R-CF/zarr_convention_table/blob/main/README.md>"
 - **Scope**: Group, Array
 - **Extension Maturity Classification**: Proposal
@@ -52,7 +52,8 @@ fixed-shape-array data model via `count`/`index` variables — this convention k
 the underlying offset-array idea but drops the representation choices (contiguous
 vs. indexed ragged, `cf_role`) that exist only to compensate for netCDF lacking a
 native ragged-array or relational construct, since Zarr groups don't have that
-limitation.
+limitation. This convention does not provide a full solution for DSG data but its
+storage solutions are a close match for the CF requirements.
 
 This convention adopts AnnData's column-per-node storage model, including its
 choice to leave column-level attributes unprefixed — safe here specifically
@@ -548,10 +549,10 @@ station_hourly/               (group; table: convention)
 { "type": "float32", "description": "Hourly temperature readings" }
 ```
 
-### CF DSG-style trajectory table, with a LineString geometry column
+### Track-geometry table, with a LineString geometry column
 
-The motivating case for the `linestring` encoding: a set of trajectories (e.g.
-CF's `trajectory` featureType), each with a variable number of vertices.
+The motivating case for the `linestring` encoding: a set of trajectories, each 
+with a variable number of vertices.
 
 ```
 trajectories/                 (group; table: convention)
