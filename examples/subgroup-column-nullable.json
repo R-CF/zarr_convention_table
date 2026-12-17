@@ -4,12 +4,12 @@
   "attributes": {
     "zarr_conventions": [
       {
-        "schema_url": "https://raw.githubusercontent.com/R-CF/zarr_convention_table/main/schema.json",
+        "schema_url": "https://raw.githubusercontent.com/R-CF/zarr_convention_table/refs/tags/v1.0.0/schema.json",
         "uuid": "d517ea5f-92bb-4df1-8bbf-db736286a307",
         "name": "table"
       }
     ],
-    "type": "float32",
-    "encoding-type": "nullable"
+    "table:type": "float32",
+    "table:encoding-type": "nullable"
   }
 }

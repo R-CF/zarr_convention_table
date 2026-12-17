@@ -3,10 +3,11 @@
 - **UUID**: d517ea5f-92bb-4df1-8bbf-db736286a307
 - **Name**: "table"
 - **Namespace**: "table:"
-- **Schema URL**: "<https://raw.githubusercontent.com/R-CF/zarr_convention_table/main/schema.json>"
-- **Spec URL**: "<https://github.com/R-CF/zarr_convention_table/blob/main/README.md>"
+- **Schema URL**: "<https://raw.githubusercontent.com/R-CF/zarr_convention_table/refs/tags/v1.0.0/schema.json>"
+- **Spec URL**: "<https://github.com/R-CF/zarr_convention_table/blob/v1.0.0/README.md>"
+- **Version**: 1.0.0 (see [Versioning](#versioning))
 - **Scope**: Group, Array
-- **Extension Maturity Classification**: Proposal
+- **Extension Maturity Classification**: Pilot
 - **Owner**: @pvanlaake
 
 ## Description
@@ -14,10 +15,10 @@
 This Zarr Convention describes how to store tabular (row/column) data as a Zarr
 group, where each column of the table is stored as a separate, row-aligned Zarr
 array (or, where a column's structure genuinely requires it, a small Zarr
-sub-group — see [encoding-type](#encoding-type)). Group-level properties that
-register the table and point to its columns use the `table:` namespace prefix, at
-the root `attributes` level of the group.
-Per-column properties, described on each column's own node, are unprefixed — see
+sub-group — see [table:encoding-type](#tableencoding-type)). All properties of
+this convention use the `table:` namespace prefix, at the root `attributes` level
+of the node that they describe: the group of the table for the properties of the
+table, and the node of each column for the properties of that column — see
 [Namespacing](#namespacing) for details.
 
 Unlike row-oriented tabular formats, this convention is columnar by design: each
@@ -55,14 +56,10 @@ native ragged-array or relational construct, since Zarr groups don't have that
 limitation. This convention does not provide a full solution for DSG data but its
 storage solutions are a close match for the CF requirements.
 
-This convention adopts AnnData's column-per-node storage model, including its
-choice to leave column-level attributes unprefixed — safe here specifically
-because a node is only interpreted as one of this convention's columns by being
-named in the namespaced `table:columns` entry of a group that has registered this
-convention.
-
-This convention namespaces only its group-level entry-point properties (`table:columns`,
-`table:index`, `table:primary_geometry`), where that collision risk is real, and
+This convention adopts AnnData's column-per-node storage model, but not its
+unprefixed column attributes: the properties of a column carry the `table:`
+prefix, like those of the table, so that they do not collide with the attributes
+of other conventions on the same node (see [Namespacing](#namespacing)). It
 otherwise reuses the STAC `table` extension's field names and semantics wherever
 the two overlap, and adapts CF DSG's ragged-array reasoning to a columnar geometry
 encoding modeled on GeoArrow rather than on netCDF's ragged representations.
@@ -72,7 +69,7 @@ encoding modeled on GeoArrow rather than on netCDF's ragged representations.
 This convention describes a **single table** as one Zarr group containing one node
 (array or sub-group) per column, plus the metadata needed to interpret that group
 as a table. It supports point, linestring, and polygon geometry columns natively
-(see [encoding-type](#encoding-type)). It does not define:
+(see [table:encoding-type](#tableencoding-type)). It does not define:
 
 - A catalog mechanism for multiple tables (out of scope; compose with your own
   hierarchy or a cataloging convention as needed).
@@ -86,7 +83,7 @@ as a table. It supports point, linestring, and polygon geometry columns natively
 - A table's row axis is an ordinary Zarr dimension and may be named via
   `dimension_names` for use with other conventions that expect named dimensions.
 - This convention does not disallow non-tabular data stored alongside a table
-  group; other conventions may be composed as needed. Added arrays or sub-groups
+  group; other conventions may be composed as needed. Adding arrays or sub-groups
   to a table group is discouraged, however.
 
 ## Motivation
@@ -107,19 +104,23 @@ as a table. It supports point, linestring, and polygon geometry columns natively
   breaking change to the convention — but the vocabulary favors a plain array
   wherever the data's own shape allows it, including for a fixed number of values
   per row, reserving sub-group structure for cases where it is actually
-  beneficial or required (see [encoding-type](#encoding-type)), rather than 
+  beneficial or required (see [table:encoding-type](#tableencoding-type)), rather than 
   defaulting to a nested structure for convenience.
 
 ## Convention Registration
 
-The convention must be registered in `zarr_conventions` on the table group:
+The convention MUST be registered in `zarr_conventions` on the table group and on
+the node of every column, an array or a group, since these nodes carry the
+properties of this convention. It is not registered on the child arrays of a
+compound column, nor on the deletion vector, which carry no properties of this
+convention.
 
 ```json
 {
   "zarr_conventions": [
     {
-      "schema_url": "https://raw.githubusercontent.com/R-CF/zarr_convention_table/main/schema.json",
-      "spec_url": "https://github.com/R-CF/zarr_convention_table/blob/main/README.md",
+      "schema_url": "https://raw.githubusercontent.com/R-CF/zarr_convention_table/refs/tags/v1.0.0/schema.json",
+      "spec_url": "https://github.com/R-CF/zarr_convention_table/blob/v1.0.0/README.md",
       "uuid": "d517ea5f-92bb-4df1-8bbf-db736286a307",
       "name": "table",
       "description": "Tabular data as a group of row-aligned column arrays"
@@ -128,12 +129,29 @@ The convention must be registered in `zarr_conventions` on the table group:
 }
 ```
 
-## Applicable To
+## Versioning
 
-- [x] Group — the table itself; carries `table:columns`, `table:index`, and
-      `table:primary_geometry`.
-- [x] Array — each simple column; carries `type`, `description`,
-      `encoding-type`, and encoding-specific properties.
+This convention follows [Semantic Versioning](https://semver.org): a version
+number MAJOR.MINOR.PATCH is increased in its
+
+- MAJOR part for changes that are not backward compatible: data written by
+  this version may not be read correctly by readers of an earlier version with
+  the same MAJOR number, or vice versa;
+- MINOR part for backward-compatible additions, such as a new optional property
+  or a new `table:encoding-type`;
+- PATCH part for corrections and clarifications of this document and the
+  schema that do not change the meaning of the convention.
+
+Each version is a tag of this repository. The `schema_url` and `spec_url` in the
+Convention Metadata Object refer to the tag of the version that the data was
+written with, e.g. `v1.0.0`. The UUID is the same for all versions.
+
+## Applicable to
+
+- [x] Group — the table itself; carries `table:columns`, `table:index`,
+      `table:primary_geometry`, `table:deleted` and `table:writer`.
+- [x] Array — each simple column; carries `table:type`, `table:description`,
+      `table:encoding-type`, and encoding-specific properties.
 - [x] Group (nested) — each compound column (`categorical`, `nullable`,
       `linestring`, `polygon`); carries the same column-level properties as an
       array, plus its fixed structural children.
@@ -156,14 +174,18 @@ and its child nodes must be laid out for the metadata above to be interpretable.
    column's `coords`, `ring_offsets`, or `geom_offsets` — are exempt from this
    requirement and may be chunked as convenient; note that `geom_offsets` has
    length N+1, not N, and is therefore exempt too even though it is row-indexed.
-3. **Compound columns are sub-groups.** A column whose `encoding-type` requires
+3. **Compound columns are sub-groups.** A column whose `table:encoding-type` requires
    more than one array (`categorical`, `nullable`, `linestring`, `polygon`) is
    stored as a Zarr group (not an array) containing its constituent arrays as
    unprefixed, positionally-fixed children. This is reserved for encodings where
    no single dense array can represent the column without either padding or
    ambiguity — see the rationale under each encoding below. A fixed number of
    values per row is, on its own, not such a case (see
-   [encoding-type](#encoding-type)).
+   [table:encoding-type](#tableencoding-type)).
+4. **Deletion vector.** The node named by `table:deleted`, if present, is a
+   row-aligned array of shape `(N,)` and data type `bool`, subject to the row
+   axis and chunk alignment requirements above. It is a structural node of the
+   table, not a column, and is not listed in `table:columns`.
    
 ### CAUTION
 
@@ -184,20 +206,22 @@ convention.**
 | **table:columns** | [Column Object] | Ordered list of columns and the node storing each | Yes | [table:columns](#tablecolumns) |
 | **table:index** | `string` | Name of the column (from `table:columns`) used as the row index/key | No | [table:index](#tableindex)                 |
 | **table:primary_geometry** | `string` | Name of the column (from `table:columns`) that is the primary geometry column | No | [table:primary_geometry](#tableprimary_geometry) |
+| **table:deleted** | `string` | Name of the child array that marks deleted rows | No | [table:deleted](#tabledeleted) |
+| **table:writer** | Writer Object | Claim of the process that is modifying the table | No | [table:writer](#tablewriter) |
 
 ### Column properties
 
-Unprefixed — see [Namespacing](#namespacing).
+Prefixed with `table:` like the group-level properties — see [Namespacing](#namespacing).
 
 | Property | Type | Description | Required | Reference |
 | ----------------- | -------------- | -------------------------------------------------------------- | ----------- | ------------------------------- |
-| **type** | `string` | Data type of the table column (Zarr v.3 data type string) | No | [type](#type) |
-| **description** | `string` | Human-readable description of the column | No | [description](#description) |
-| **encoding-type** | `string` | How the column is physically encoded (default `"array"`) | Conditional | [encoding-type](#encoding-type) |
-| **missing_value** | any | Sentinel value denoting a missing entry (lightweight nullable) | No | [encoding-type](#encoding-type) |
-| **categories** | array | Inline list of category values (lightweight categorical) | No | [encoding-type](#encoding-type) |
-| **ordered** | `boolean` | Whether categories are ordered | Conditional | [encoding-type](#encoding-type) |
-| **axes** | `string[2..4]` | Coordinate axis order for a geometry column, e.g. `["x", "y"]` | Conditional | [encoding-type](#encoding-type) |
+| **table:type** | `string` | Data type of the table column (Zarr v.3 data type string) | No | [table:type](#tabletype) |
+| **table:description** | `string` | Human-readable description of the column | No | [table:description](#tabledescription) |
+| **table:encoding-type** | `string` | How the column is physically encoded (default `"array"`) | Conditional | [table:encoding-type](#tableencoding-type) |
+| **table:missing_value** | any | Sentinel value denoting a missing entry (lightweight nullable) | No | [table:encoding-type](#tableencoding-type) |
+| **table:categories** | array | Inline list of category values (lightweight categorical) | No | [table:encoding-type](#tableencoding-type) |
+| **table:ordered** | `boolean` | Whether categories are ordered | Conditional | [table:encoding-type](#tableencoding-type) |
+| **table:axes** | `string[2..4]` | Coordinate axis order for a geometry column, e.g. `["x", "y"]` | Conditional | [table:axes](#tableaxes) |
 
 ### Additional Properties
 
@@ -206,18 +230,21 @@ columns, for domain-specific metadata not covered by this convention.
 
 ### Namespacing
 
-Group-level properties (`table:columns`, `table:index`, `table:primary_geometry`)
-are namespaced because they sit directly in a group's `attributes` object
-alongside whatever other conventions or ad-hoc metadata that group may carry.
-Column-level properties (`type`, `description`, `encoding-type`, and the rest) 
-are deliberately left unprefixed: a node is only interpreted as a column of 
-*this* table by being named in the `table:columns` list, so its role is already
-established before any of its attributes are read — there is no ambiguity to
-resolve in the way there would be for a bare attributes-level marker. This
-does mean a column node's unprefixed attributes could still collide with an
-unrelated convention's unprefixed attributes on that same node; if that is a
-concern for a given deployment, prefer storing columns as arrays or sub-groups
-that carry no other convention's attributes.
+All properties of this convention carry the `table:` prefix, on the group of the
+table (`table:columns`, `table:index`, `table:primary_geometry`, `table:deleted`,
+`table:writer`) and on the node of each column (`table:type`,
+`table:description`, `table:encoding-type`, `table:missing_value`,
+`table:categories`, `table:ordered`, `table:axes`). Although a node is only
+interpreted as a column by being listed in `table:columns`, the node of a column
+may also carry the attributes of other conventions, or ad-hoc attributes, with
+generic names such as `type`, `description`, `missing_value` or `axes`, and with
+other meanings: the `missing_value` attribute of the CF Conventions, for
+instance, may hold several values. The prefix keeps the properties of this
+convention apart from these.
+
+The names of the child arrays of a compound column (`categories`, `codes`,
+`values`, `mask`, `coords`, `ring_offsets`, `geom_offsets`) are node names, not
+properties, and are not prefixed.
 
 ### table:columns
 
@@ -231,7 +258,7 @@ Ordered list of Column Objects describing each column in the table.
 | Field Name | Type | Description | Required |
 | ---------- | -------- | --------------------------------------------------------------------------------------- | -------- |
 | `name` | `string` | The column name, as used by consumers of the table. | Yes |
-| `node` | `string` | The name of the child array or group (relative to the table group) storing this column. | Yes |
+| `node` | `string` | The name of the array or group in the table group storing this column. | Yes |
 
 `name` and `node` are deliberately separate: the column name is the logical,
 user-facing identifier and may contain characters that are inconvenient as a Zarr
@@ -240,9 +267,9 @@ name-to-node mapping (type, description, encoding) are attributes on the column
 node itself, not embedded in this list — this keeps a single source of truth for
 each piece of metadata.
 
-Every `node` value MUST correspond to an existing child of the table group. Every
-child of the table group that is part of the table MUST be listed in
-`table:columns`.
+Every `node` value MUST correspond to an existing node in the table group. Every
+node of the table group that is part of the table MUST be listed in
+`table:columns`, except the deletion vector named by [table:deleted](#tabledeleted).
 
 ### table:index
 
@@ -253,8 +280,10 @@ row label.
 - **Required**: No
 
 When absent, the table has no designated row-identity column and readers SHOULD
-treat rows as identified positionally (0, 1, 2, ..., N-1), without materializing a
-synthetic index array. This is a deliberate difference from formats that always
+treat rows as identified positionally (0, 1, 2, ..., n-1, for the n rows of the
+table that are not deleted, see [table:deleted](#tabledeleted)), without
+materializing a synthetic index array. Positional identity is not stable: it
+changes when rows are deleted. This is a deliberate difference from formats that always
 materialize a row-label array: when a table has no meaningful key, nothing should
 be stored to represent one.
 
@@ -266,13 +295,79 @@ column.
 - **Type**: `string`
 - **Required**: No
 
-Only meaningful when at least one column has a geometry `encoding-type` (`point`,
+Only meaningful when at least one column has a geometry `table:encoding-type` (`point`,
 `linestring`, or `polygon`). Mirrors the
 [STAC `table` extension](https://github.com/stac-extensions/table)'s
 `table:primary_geometry` field of the same name and purpose, for tables with more
 than one geometry column.
 
-### type
+### table:deleted
+
+Name of the array in the table group that marks deleted rows: the
+*deletion vector*.
+
+- **Type**: `string`
+- **Required**: No
+
+The deletion vector is a `bool` array of shape `(N,)`, where N is the length of
+the row axis of the row-aligned nodes of the table. A value of `true` marks the
+row at that position as deleted. Readers MUST exclude deleted rows: the rows of
+the table are the rows that are not deleted, in the order in which they are
+stored, and the number of rows of the table is N minus the number of `true`
+values in the deletion vector. When absent, no rows are deleted.
+
+The deletion vector makes deleting rows cheap: only the chunks of the deletion
+vector that hold the deleted rows are written, whatever the encoding of the
+columns. The data of a deleted row remains in the columns until the table is
+*compacted*: the data of the rows that are not deleted is rewritten so that the
+deleted rows are removed, after which the deletion vector is removed or reset.
+How and when a table is compacted is up to the writer; this convention only
+requires that a compacted table holds the same rows as before, in the same
+order unless the writer deliberately chose otherwise (e.g. moving rows from the
+end of the table into the positions of deleted rows).
+
+Writers MUST NOT add rows to, or reorder rows of, the column nodes in a way that
+leaves the deletion vector misaligned: any change to N MUST be applied to the
+deletion vector as well.
+
+### table:writer
+
+Claim of the process that is modifying the table.
+
+- **Type**: Writer Object
+- **Required**: No
+
+This convention assumes a single writer. A table that is modified by two
+processes at the same time may be left inconsistent, and a table that is read
+while it is being modified may be read in an inconsistent state. The
+`table:writer` property is a cooperative claim that lets writers detect each
+other and readers detect a modification in progress:
+
+- A writer SHOULD set `table:writer` before modifying the table, and MUST
+  remove it when it has finished.
+- A writer MUST NOT modify a table that carries a `table:writer` claim of
+  another writer. A claim that remains after its writer has stopped, e.g. after
+  a crash, can only be removed deliberately, e.g. by a user who has verified
+  that the writer is no longer active.
+- Readers MAY warn when a table carries a `table:writer` claim, since the table
+  may be in the middle of a modification.
+
+Setting the claim is not atomic in general: two writers that claim a table at
+almost the same moment may both succeed. Implementations MAY use the facilities
+of a store to claim a table atomically (e.g. conditional writes) but this
+convention does not require it. Atomicity and isolation of modifications are
+the responsibility of the store (e.g. a transactional store), not of this
+convention.
+
+#### Writer Object
+
+| Field Name | Type | Description | Required |
+| ---------- | -------- | ---------------------------------------------------------------------------------- | -------- |
+| `id` | `string` | Identifier of the writer, unique for each writing process. | Yes |
+| `since` | `string` | Time at which the claim was set, in ISO 8601 format, e.g. "2026-12-13T18:42:00Z". | Yes |
+| `agent` | `string` | Human-readable description of the writer, e.g. software, version and host. | No |
+
+### table:type
 
 Data type of the table column.
 
@@ -286,12 +381,12 @@ geometry encoding). This mirrors the recommendation in the
 [STAC `table` extension](https://github.com/stac-extensions/table) to reuse the
 host format's own type system rather than defining a separate one.
 
-`type` describes the table column's *logical* data type. It is independent of
-`encoding-type`, which describes how that data is *physically* stored in a Zarr
-array (see below); a categorical column might have `type: "string"` while its 
-`encoding-type` is `"categorical"`.
+`table:type` describes the table column's *logical* data type. It is independent of
+`table:encoding-type`, which describes how that data is *physically* stored in a Zarr
+array (see below); a categorical column might have `table:type: "string"` while its
+`table:encoding-type` is `"categorical"`.
 
-### description
+### table:description
 
 Human-readable description of the column.
 
@@ -301,7 +396,7 @@ Human-readable description of the column.
 CommonMark syntax MAY be used for rich text representation, consistent with the
 STAC `table` extension's column object.
 
-### encoding-type
+### table:encoding-type
 
 How the column is physically encoded.
 
@@ -310,7 +405,7 @@ How the column is physically encoded.
 - **Default**: `"array"`
 
 This is an open, extensible vocabulary: implementations
-encountering an unrecognized `encoding-type` SHOULD treat the column as opaque
+encountering an unrecognized `table:encoding-type` SHOULD treat the column as opaque
 (skip it or expose it as raw storage) rather than fail.
 
 The vocabulary is organized in two tiers. The first tier stays a plain array and
@@ -319,17 +414,17 @@ single dense array can represent the column's data without padding or ambiguity.
 Prefer the first tier wherever it applies — reach for the second only when the
 specific condition noted for that encoding actually holds.
 
-**Tier 1 — plain array, `encoding-type: "array"` (the default):**
+**Tier 1 — plain array, `table:encoding-type: "array"` (the default):**
 
 - **Plain column.** No further attributes needed.
-- **Nullable via sentinel** (`missing_value` attribute set). Use when the column's
+- **Nullable via sentinel** (`table:missing_value` attribute set). Use when the column's
   real value range leaves a safe sentinel available — NaN for floats, a reserved
   out-of-range integer, and so on. The array holds that sentinel at missing
   positions; no separate mask.
-- **Categorical via inline list** (`categories` attribute set, an array of the
+- **Categorical via inline list** (`table:categories` attribute set, an array of the
   distinct values). Use for low-cardinality categoricals whose category list is
   small and JSON-serializable. The array itself holds integer codes indexing into
-  `categories` (or, for very low cardinality, the values directly). `ordered` MAY
+  `table:categories` (or, for very low cardinality, the values directly). `table:ordered` MAY
   be set to declare whether the categories are ordered; unordered if absent.
 - **Fixed multi-valued column.** Any column where every row holds a fixed number
   of values — not just point geometry, but e.g. a station's 24 hourly
@@ -340,8 +435,8 @@ specific condition noted for that encoding actually holds.
   axis 1 (and beyond) represents, e.g. `["row", "hour"]`. This convention does not
   itself define a way to store the per-position values (hour labels, month
   names) — that is a coordinate-labeling concern outside its scope.
-- **`"point"`** geometry is the one reserved `encoding-type` value within this
-  pattern: it stays a plain array of shape `(N, D)`, but requires the `axes`
+- **`"point"`** geometry is the one reserved `table:encoding-type` value within this
+  pattern: it stays a plain array of shape `(N, D)`, but requires the `table:axes`
   attribute (below) declaring coordinate axis order from a constrained
   vocabulary, since geometry consumers need that role information more precisely
   than a free-form `dimension_names` label provides.
@@ -365,7 +460,7 @@ specific condition noted for that encoding actually holds.
   - `codes`: an integer array where each value is the zero-based index into
     `categories`, or `-1` to denote a missing value. Row-aligned (length N).
 
-  Group attribute `ordered` (boolean, **required** for this encoding): whether the
+  Group attribute `table:ordered` (boolean, **required** for this encoding): whether the
   categories have a meaningful order. **Caution:** the categories/codes pairing
   is not enforced by Zarr — nothing prevents categories from being independently 
   rewritten, compacted, or reordered by store maintenance that has no awareness
@@ -391,7 +486,7 @@ specific condition noted for that encoding actually holds.
     `coords[geom_offsets[i]:geom_offsets[i+1]]`. Row-indexed but length N+1, so
     exempt from the N-length chunk-alignment rule.
 
-  Group attribute `axes` (**required** for this encoding): axis order of the
+  Group attribute `table:axes` (**required** for this encoding): axis order of the
   coordinate array's last dimension, e.g. `["x", "y"]` or `["x", "y", "z"]`.
 
 - **`"polygon"`**. Required for the same reason as `linestring`, with one further
@@ -403,19 +498,24 @@ specific condition noted for that encoding actually holds.
     ring indices in `ring_offsets`. The first ring in a row's range is the
     exterior ring; any subsequent rings are holes.
 
-  Group attribute `axes` (**required** for this encoding), same meaning as for
+  Every ring MUST be closed, i.e. its first and last vertices are identical,
+  and MUST therefore have at least 4 vertices, as for a `LinearRing` in OGC
+  Simple Feature Access (ISO 19125-1). The closing vertex is stored in `coords`
+  like any other vertex.
+
+  Group attribute `table:axes` (**required** for this encoding), same meaning as for
   `linestring`.
 
 `categories`, `codes`, `values`, `mask`, `coords`, `ring_offsets`, and
 `geom_offsets` are positionally-fixed children of an already-tagged compound-column
 group, not free-floating attributes.
 
-### axes
+### table:axes
 
 Coordinate axis order for a geometry column.
 
 - **Type**: `string[2..4]`, values from `["x", "y", "z", "m"]`
-- **Required**: Conditional — required when `encoding-type` is `"point"`,
+- **Required**: Conditional — required when `table:encoding-type` is `"point"`,
   `"linestring"`, or `"polygon"`; not used otherwise.
 
 Names the meaning of each position along the coordinate axis (the last dimension
@@ -449,7 +549,7 @@ weather_stations/            (group; table: convention)
 `station_id` array attributes:
 
 ```json
-{ "type": "string", "description": "WMO station identifier" }
+{ "table:type": "string", "table:description": "WMO station identifier" }
 ```
 
 ### Table with index and lightweight nullable/categorical columns
@@ -476,10 +576,10 @@ survey_plots/                (group; table: convention)
 
 ```json
 {
-  "type": "string",
-  "description": "Dominant land cover class",
-  "categories": ["forest", "cropland", "grassland", "wetland", "urban"],
-  "ordered": false
+  "table:type": "string",
+  "table:description": "Dominant land cover class",
+  "table:categories": ["forest", "cropland", "grassland", "wetland", "urban"],
+  "table:ordered": false
 }
 ```
 
@@ -487,9 +587,9 @@ survey_plots/                (group; table: convention)
 
 ```json
 {
-  "type": "float32",
-  "description": "Canopy cover, percent (NaN where not surveyed)",
-  "missing_value": "NaN"
+  "table:type": "float32",
+  "table:description": "Canopy cover, percent (NaN where not surveyed)",
+  "table:missing_value": "NaN"
 }
 ```
 
@@ -513,13 +613,13 @@ N is in the millions here; categories stays small regardless of table size, sinc
 `species` group attributes:
 
 ```json
-{ "type": "string", "encoding-type": "categorical", "ordered": false }
+{ "table:type": "string", "table:encoding-type": "categorical", "table:ordered": false }
 ```
 
 `depth_m` group attributes:
 
 ```json
-{ "type": "float32", "encoding-type": "nullable" }
+{ "table:type": "float32", "table:encoding-type": "nullable" }
 ```
 
 ### Table with a fixed multi-valued (non-geometry) column
@@ -546,7 +646,7 @@ station_hourly/               (group; table: convention)
 `temperature_c` array attributes:
 
 ```json
-{ "type": "float32", "description": "Hourly temperature readings" }
+{ "table:type": "float32", "table:description": "Hourly temperature readings" }
 ```
 
 ### Track-geometry table, with a LineString geometry column
@@ -579,10 +679,10 @@ trajectories/                 (group; table: convention)
 
 ```json
 {
-  "type": "float64",
-  "description": "Trajectory vertices, in temporal order",
-  "encoding-type": "linestring",
-  "axes": ["x", "y"]
+  "table:type": "float64",
+  "table:description": "Trajectory vertices, in temporal order",
+  "table:encoding-type": "linestring",
+  "table:axes": ["x", "y"]
 }
 ```
 
@@ -599,7 +699,7 @@ stations/                     (group; table: convention)
 `location` array attributes:
 
 ```json
-{ "type": "float64", "encoding-type": "point", "axes": ["x", "y"] }
+{ "table:type": "float64", "table:encoding-type": "point", "table:axes": ["x", "y"] }
 ```
 
 ## Future Work
@@ -609,7 +709,7 @@ The following are intentionally deferred from this version of the convention:
 - **MultiPoint, MultiLineString, MultiPolygon.** The same offset-nesting pattern
   used for `linestring`/`polygon` extends naturally by adding one further offset
   level (a `part_offsets` array between the row index and the ring/vertex level).
-  Reserved `encoding-type` names, not yet specified.
+  Reserved `table:encoding-type` names, not yet specified.
 - **Mixed-geometry-type columns.** A column that is genuinely not one consistent
   geometry type. The expected approach, matching the precedent set by
   GeoParquet's GeoArrow-native encoding (which has the same single-type-per-column
@@ -625,66 +725,18 @@ The following are intentionally deferred from this version of the convention:
 
 ## FAQ
 
-### Why isn't row count a property?
-
-It is fully recoverable from the shape of any row-aligned column node (or from the
-index column, if `table:index` is set). Storing it separately would create a value
-that could silently disagree with the arrays it is supposed to describe.
-
-### Why do `linestring` and `polygon` require a sub-group, but `nullable` and `categorical` usually don't?
-
-For `nullable`/`categorical`, the row count is always N — a sentinel value or an
-inline category list can express the column's structure inside a plain array of
-length N, and the sub-group form is only needed when that array-level metadata
-becomes impractical (very large category sets, no safe sentinel). For
-`linestring`/`polygon`, the number of *vertices* per row varies, so there is no
-value of N-length array that represents a row's geometry without either padding to
-the longest row (wasteful) or an offset array pointing into a shared, 
-non-row-aligned coordinate buffer. The offset array is not an optional convenience
-there — it's the only representation that is both exact and non-wasteful. A fixed 
-(not variable) number of values per row, in contrast, never needs a sub-group at all 
-— see [encoding-type](#encoding-type).
-
-### Why doesn't chunk alignment apply to `geom_offsets`?
-
-`geom_offsets` has length N+1, not N, because it stores boundaries between rows
-rather than one value per row. The chunk-alignment guarantee (`read chunk i on
-every column and get the same rows`) is defined in terms of N-length arrays; an
-N+1-length array can't share that chunk grid by construction. Readers needing row
-*i*'s geometry read `geom_offsets[i]` and `geom_offsets[i+1]` (a cheap, small
-lookup — offset arrays are typically small enough to read in full) and use those
-to slice into `coords`, rather than relying on chunk-position correspondence.
-
-### How does this relate to the AnnData DataFrame on-disk encoding, or the STAC `table` extension?
-
-See [Prior Art](#prior-art). Where this convention overlaps with STAC, it reuses
-STAC's field names and semantics: `table:columns` mirrors STAC's
-list of column objects shape; `type`/`description` mirror STAC's `type`/
-`description` column object fields; `table:primary_geometry` is adopted directly.
-This convention adds `node` to the column object (STAC has no equivalent, since
-STAC does not describe a Zarr group of per-column nodes) and adds `table:index`
-(STAC has no row-index concept). `table:row_count` from the STAC extension is not
-part of this convention (see above).
-
-### Why does `encoding-type` live on the column, and `table:columns` only hold name/array?
-
-To keep a single source of truth for each piece of metadata. If column type or
-encoding information were duplicated into the group's `table:columns` list *and*
-onto the column node's own attributes, the two could drift out of sync. Keeping
-`table:columns` purely structural (which node backs which column name) and all
-descriptive/encoding metadata on the column itself avoids that.
+Questions about the design of this convention are answered in the [FAQ](FAQ.md).
 
 ## Acknowledgements
 
-The template is based on the
-[STAC extensions template](https://github.com/stac-extensions/template/blob/main/README.md)
-via the [zarr-conventions template](https://github.com/zarr-conventions/template).
-
 Column encoding for categorical and nullable data follows the
 [AnnData on-disk format](https://anndata.readthedocs.io/en/latest/fileformat-prose.html)
-DataFrame specification. Field naming for `table:columns`/`type`/`description`/
-`table:primary_geometry` follows the
-[STAC `table` extension](https://github.com/stac-extensions/table). The
-`linestring`/`polygon` offset-array encoding is informed by
-[CF Discrete Sampling Geometries](https://cfconventions.org/Data/cf-conventions/cf-conventions-1.13/cf-conventions.html#discrete-sampling-geometries)
+DataFrame specification.
+
+Field naming for `table:columns`, `table:primary_geometry`, and `table:type` and
+`table:description` (after the `type` and `description` fields of a STAC column
+object) follows the [STAC `table` extension](https://github.com/stac-extensions/table).
+
+The `linestring`/`polygon` offset-array encoding is informed by
+[CF Discrete Sampling Geometries](https://cfconventions.org/cf-conventions/cf-conventions.html#_features_and_feature_types)
 and by the [GeoArrow](https://geoarrow.org/) columnar geometry memory layout.
